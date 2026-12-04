@@ -156,6 +156,9 @@ def handle_line(line):
             sys.stdout.flush()
             return
 
+    # Entry requires the joint 144-step signal to hold for CONFIRM consecutive
+    # evaluations with every asset's own 144-step return non-negative; the
+    # streak resets to zero on the first evaluation that fails either test.
     # 3. Regime entry
     has_p_asset = any(p[0] == asset for p in pending)
     if qty[asset] == 0 and not has_p_asset:
