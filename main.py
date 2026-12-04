@@ -10,9 +10,11 @@ STEP_MS = 900000
 ASSETS = ("ETH", "SOL", "RAY")
 TRIP_PCT = 20
 TRIP_LAST_STEP = 100
-WEIGHT = 33
-LOOKBACK = 96
-ENTER_SUM = 30750
+WEIGHTS = {"ETH": 41, "SOL": 20, "RAY": 38}
+LOOKBACK = 144
+ENTER_SUM = 30100
+CONFIRM = 25
+MIN_ASSET_BPS = 0
 TRAIL_BPS = 350
 BRAKE_BPS = 250
 
@@ -28,6 +30,7 @@ trip_stage = 0 # 0=not started, 1=buy placed, 2=held/sell placed, 3=finished
 halted = False
 last_t = None
 step_index = 0
+sig_streak = 0
 
 def equity():
     eq = cash
@@ -37,7 +40,7 @@ def equity():
     return eq
 
 def handle_line(line):
-    global cash, trip_stage, peak_eq, last_t, step_index, halted
+    global cash, trip_stage, peak_eq, last_t, step_index, halted, sig_streak
     if not line: return
     try:
         data = json.loads(line)
@@ -158,13 +161,23 @@ def handle_line(line):
     if qty[asset] == 0 and not has_p_asset:
         if all(len(closes[a]) >= LOOKBACK + 1 for a in ASSETS):
             signal = sum(closes[a][-1] * 10000 // closes[a][-1 - LOOKBACK] for a in ASSETS)
+            go = False
             if signal >= ENTER_SUM:
-                want = cur_eq * WEIGHT // 100
+                if all(closes[a][-1] * 10000 // closes[a][-1 - LOOKBACK] - 10000 >= MIN_ASSET_BPS for a in ASSETS):
+                    sig_streak += 1
+                    go = sig_streak >= CONFIRM
+                else:
+                    sig_streak = 0
+            else:
+                sig_streak = 0
+            if go:
+                w = WEIGHTS[asset]
+                want = cur_eq * w // 100
                 free = cash - sum(p[2] for p in pending if p[1] == "buy")
                 if want > 0 and want <= free:
                     pending.append([asset, "buy", want, t, False])
                     peak_close[asset] = close_p
-                    sys.stdout.write('{"action":"buy","pct":33}\n')
+                    sys.stdout.write('{"action":"buy","pct":' + str(w) + '}\n')
                     sys.stdout.flush()
                     return
 
