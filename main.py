@@ -1,3 +1,8 @@
+"""Meridian Reserve: defensive regime-following bot for agent-fun/btc-ledger/v1.
+
+Stays in BTC unless a confirmed joint uptrend appears; see STRATEGY.md.
+"""
+
 import sys
 import json
 
@@ -122,6 +127,8 @@ def handle_line(line):
         sys.stdout.flush()
         return
 
+    # A held asset is sold in full once its close falls TRAIL_BPS below the
+    # highest close since entry; the account brake above overrides everything.
     # 1. Trailing stop
     if qty[asset] > 0 and not (asset == "ETH" and trip_stage in (1, 2)):
         if close_p > peak_close[asset]: peak_close[asset] = close_p
