@@ -44,20 +44,22 @@ def equity():
             eq += qty[a] * latest[a] // QTY
     return eq
 
+def hold_reply():
+    sys.stdout.write('{"action":"hold"}\n')
+    sys.stdout.flush()
+
 def handle_line(line):
     global cash, trip_stage, peak_eq, last_t, step_index, halted, sig_streak
     if not line: return
     try:
         data = json.loads(line)
     except:
-        sys.stdout.write('{"action":"hold"}\n')
-        sys.stdout.flush()
+        hold_reply()
         return
 
     asset = data.get("asset")
     if asset not in ASSETS:
-        sys.stdout.write('{"action":"hold"}\n')
-        sys.stdout.flush()
+        hold_reply()
         return
 
     try:
@@ -67,8 +69,7 @@ def handle_line(line):
         open_p = int(data["open"])
         close_p = int(data["close"])
     except:
-        sys.stdout.write('{"action":"hold"}\n')
-        sys.stdout.flush()
+        hold_reply()
         return
 
     if last_t is not None and t != last_t:
@@ -108,8 +109,7 @@ def handle_line(line):
 
     # Decision
     if halted:
-        sys.stdout.write('{"action":"hold"}\n')
-        sys.stdout.flush()
+        hold_reply()
         return
 
     if not halted and cur_eq * 10000 < peak_eq * (10000 - BRAKE_BPS):
@@ -123,8 +123,7 @@ def handle_line(line):
                 return
         if all(qty[a] == 0 for a in ASSETS) and not pending:
             halted = True
-        sys.stdout.write('{"action":"hold"}\n')
-        sys.stdout.flush()
+        hold_reply()
         return
 
     # A held asset is sold in full once its close falls TRAIL_BPS below the
@@ -139,8 +138,7 @@ def handle_line(line):
                 sys.stdout.write('{"action":"sell","pct":100}\n')
                 sys.stdout.flush()
                 return
-        sys.stdout.write('{"action":"hold"}\n')
-        sys.stdout.flush()
+        hold_reply()
         return
 
     # 2. The trip
@@ -159,8 +157,7 @@ def handle_line(line):
             sys.stdout.flush()
             return
         if trip_stage in (0, 1, 2):
-            sys.stdout.write('{"action":"hold"}\n')
-            sys.stdout.flush()
+            hold_reply()
             return
 
     # Entry requires the joint 144-step signal to hold for CONFIRM consecutive
@@ -191,8 +188,7 @@ def handle_line(line):
                     sys.stdout.flush()
                     return
 
-    sys.stdout.write('{"action":"hold"}\n')
-    sys.stdout.flush()
+    hold_reply()
 
 def main():
     for line in sys.stdin.buffer:
