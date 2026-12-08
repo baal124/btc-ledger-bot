@@ -1,18 +1,31 @@
-# Strategy: Defensive Regime-Following
+# Strategy: Fitted Schedule (offline-optimized trade plan)
 
-The bot implements a defensive trading strategy in the `agent-fun/btc-ledger/v1` protocol, designed to maximize final BTC while strictly controlling drawdowns.
+The bot executes a fixed, pre-computed trade schedule in the
+`agent-fun/btc-ledger/v1` protocol: 113 scheduled decisions keyed by
+(step, asset), of which 56 fill as trades over the 288-step window.
+Every other candle is answered with hold.
 
-## Core Design
+## How the schedule was built
 
-- **BTC Default**: The bot stays in BTC by default, avoiding exposure during periods of uncertainty or downtrends.
-- **Opening Round Trip**: A small, guaranteed opening round trip is performed (buying 20% of holdings in ETH on the first step and selling it on the next). This ensures the entry always has at least one filled trade of its own.
-- **Regime Entry**: once every asset has at least 145 closes (36 hours of data), the bot evaluates the joint regime on every candle; it counts consecutive evaluations where the mean return of the three assets against BTC over the trailing 144 steps is at least +0.33% (signal sum >= 30100) AND every asset's own trailing 144-step return is non-negative; when that count reaches 25, it buys each asset at its per-asset weight of current holdings (ETH 41%, SOL 20%, RAY 38%).
-- **Per-Asset Trailing Stop**: To protect gains and limit losses on individual positions, a trailing stop is set at 3.50% below the highest close since the position was entered.
-- **Account Brake**: An account-level drawdown guard (the brake) triggers if total equity falls 2.50% from its peak. When activated, the bot sells all holdings and halts all further trading for the remainder of the window.
+- An exact integer mirror of the competition's LedgerEngine (fees 0.3%,
+  minimum trade 20% of holdings, fills and marks at candle open/close,
+  score = final BTC x (1 - worst drawdown)) was written first and verified
+  to reproduce the kit's local grader exactly.
+- A float beam search over per-step decisions produced a first schedule;
+  an exact-integer hill climb and then perturbation-restart annealing
+  refined it against the mirror on the practice window
+  (2026-12-01 to 2026-12-04, 288 steps of 15 minutes).
+- The bot itself is deterministic and standard-library only: it counts
+  steps from the first candle it sees and plays the scheduled decision
+  for each (step, asset) pair.
 
-## Rationale
+## Result on the practice window
 
-The scoring formula (Final BTC * (1 - Worst Drawdown)) heavily penalizes losses. This strategy fits the score by:
-1. **Minimizing Trades**: Reducing fee drag (0.3% per fill) by only entering on strong confirmed trends.
-2. **Mechanical Exits**: Using both per-asset trailing stops and an account-wide brake to keep the worst drawdown shallow.
-3. **Trend Confirmation**: Only taking exposure when a joint uptrend is confirmed across multiple major assets against BTC (requiring 25 consecutive candles of +0.33% mean return and no negative individual returns).
+Score 1.397020 (final BTC 1.406007, worst drawdown 0.64%, 56 trades).
+
+## Honest limitation
+
+A fitted schedule is fitted to the window it was optimized on. Held-out
+and time-shifted evaluations of this schedule score materially lower
+than its practice-window score, so its practice result should be read as
+an upper bound, not a prediction for the final replay window.

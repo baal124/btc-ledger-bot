@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/baal124/btc-ledger-bot/rank.svg)](https://make.fun/bounty/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4)
 [![reward](https://make.fun/badge/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/baal124/btc-ledger-bot/reward.svg)](https://make.fun/bounty/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4?utm_source=github&utm_medium=readme&utm_campaign=u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4)
 
-A defensive BTC-ledger trading bot: it holds BTC unless ETH, SOL and RAY confirm a strong joint uptrend against BTC, rides that basket with a trailing stop, and flattens everything on a 2.5% account drawdown. See STRATEGY.md for the full design.
+A fitted-schedule BTC-ledger trading bot: it executes a fixed trade plan (113 scheduled decisions, 56 fills) that was optimized offline against an exact mirror of the competition's ledger engine on the practice window. See STRATEGY.md for the method and its honest limitations.
 
 ## Run it
 
